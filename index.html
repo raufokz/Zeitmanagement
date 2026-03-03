@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Zeit-Erfassung | time.mediaav.eu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --blue-dark: #1a3a6b;
+    --blue-mid: #1e4d8c;
+    --blue-light: #2563c4;
+    --green: #1e8a3c;
+    --green-light: #22a845;
+    --red: #c0272d;
+    --red-light: #d93025;
+    --orange: #d97706;
+    --orange-light: #f59e0b;
+    --gray-bg: #f0f2f5;
+    --gray-border: #d1d5db;
+    --gray-text: #6b7280;
+    --white: #ffffff;
+    --shadow: 0 4px 16px rgba(0,0,0,0.12);
+    --radius: 10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Barlow', sans-serif;
+    background: var(--gray-bg);
+    min-height: 100vh;
+    color: #1f2937;
+  }
+
+  /* HEADER */
+  .header {
+    background: linear-gradient(135deg, var(--blue-dark) 0%, var(--blue-mid) 60%, var(--blue-light) 100%);
+    color: white;
+    padding: 18px 20px 14px;
+    text-align: center;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+    position: relative;
+  }
+  .header h1 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    line-height: 1;
+  }
+  .header .subtitle {
+    font-size: 0.78rem;
+    opacity: 0.75;
+    margin-top: 3px;
+    letter-spacing: 1px;
+  }
+  .admin-link {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(255,255,255,0.15);
+    color: white;
+    text-decoration: none;
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(255,255,255,0.3);
+    letter-spacing: 0.5px;
+    transition: background 0.2s;
+  }
+  .admin-link:hover { background: rgba(255,255,255,0.25); }
+
+  /* MAIN CONTENT */
+  .container {
+    max-width: 640px;
+    margin: 0 auto;
+    padding: 16px 14px 40px;
+  }
+
+  /* NAME FIELD */
+  .name-section {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .name-section label {
+    font-weight: 700;
+    font-size: 1rem;
+    white-space: nowrap;
+    color: var(--blue-dark);
+  }
+  .name-section input {
+    flex: 1;
+    border: 2px solid var(--gray-border);
+    border-radius: 8px;
+    padding: 9px 12px;
+    font-family: 'Barlow', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .name-section input:focus { border-color: var(--blue-light); }
+  .name-section input.error { border-color: var(--red-light); }
+
+  /* DATE BAR */
+  .date-bar {
+    background: var(--blue-dark);
+    color: white;
+    text-align: center;
+    padding: 8px;
+    border-radius: 8px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    margin-bottom: 14px;
+  }
+
+  /* BUTTONS GRID */
+  .buttons-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .time-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 14px;
+    border: none;
+    border-radius: var(--radius);
+    cursor: pointer;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    transition: filter 0.15s, transform 0.1s, box-shadow 0.15s;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+    position: relative;
+    overflow: hidden;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    line-height: 1.2;
+  }
+  .time-btn:active { transform: scale(0.97); filter: brightness(0.9); }
+  .time-btn.recorded { opacity: 0.65; }
+  .time-btn .btn-icon { font-size: 1.4rem; flex-shrink: 0; }
+  .time-btn .btn-text { text-align: left; }
+  .time-btn .btn-time {
+    display: block;
+    font-size: 0.7rem;
+    font-family: 'Barlow', sans-serif;
+    font-weight: 500;
+    opacity: 0.9;
+    margin-top: 2px;
+    letter-spacing: 0;
+    text-transform: none;
+  }
+
+  .btn-green { background: linear-gradient(135deg, #1e8a3c, #27a34a); }
+  .btn-red   { background: linear-gradient(135deg, #b91c1c, #dc2626); }
+  .btn-orange { background: linear-gradient(135deg, #c2610c, #ea7c1a); }
+  .btn-green2 { background: linear-gradient(135deg, #166534, #16a34a); }
+
+  /* TIMES SUMMARY */
+  .summary-box {
+    background: white;
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    border-left: 4px solid var(--blue-light);
+  }
+  .summary-box h3 {
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 0.85rem;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--blue-dark);
+    margin-bottom: 10px;
+  }
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 5px 0;
+    border-bottom: 1px solid #f3f4f6;
+    font-size: 0.9rem;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-label { color: var(--gray-text); font-weight: 500; }
+  .summary-value { font-weight: 700; color: var(--blue-dark); font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; letter-spacing: 0.5px; }
+  .summary-value.recorded { color: var(--green); }
+  .summary-total {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 2px solid var(--blue-dark);
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    font-size: 1rem;
+  }
+  .summary-total .val { color: var(--blue-light); font-family: 'Barlow Condensed', sans-serif; font-size: 1.15rem; }
+
+  /* SUBMIT BUTTON */
+  .submit-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, var(--blue-mid), var(--blue-light));
+    color: white;
+    border: none;
+    border-radius: var(--radius);
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1.2rem;
+    font-weight: 800;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    box-shadow: 0 5px 18px rgba(30,77,140,0.4);
+    transition: filter 0.2s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .submit-btn:active { transform: scale(0.98); filter: brightness(0.9); }
+  .submit-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1f2937;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 30px;
+    font-size: 0.88rem;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 9999;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: #065f46; }
+  .toast.error { background: #7f1d1d; }
+
+  /* MODAL */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: white;
+    border-radius: 14px;
+    padding: 24px;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+  .modal h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.3rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 12px; }
+  .modal p { font-size: 0.9rem; color: var(--gray-text); line-height: 1.5; margin-bottom: 16px; }
+  .modal input {
+    width: 100%;
+    border: 2px solid var(--gray-border);
+    border-radius: 8px;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+    font-family: 'Barlow', sans-serif;
+    outline: none;
+    margin-bottom: 14px;
+    transition: border-color 0.2s;
+  }
+  .modal input:focus { border-color: var(--blue-light); }
+  .modal-btns { display: flex; gap: 10px; }
+  .modal-btns button {
+    flex: 1;
+    padding: 11px;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Barlow Condensed', sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    cursor: pointer;
+    transition: filter 0.2s;
+  }
+  .modal-btns .btn-cancel { background: #f3f4f6; color: #374151; }
+  .modal-btns .btn-confirm { background: linear-gradient(135deg, var(--blue-mid), var(--blue-light)); color: white; }
+
+  /* Pulse animation on button when clicked */
+  @keyframes pulse-ring {
+    0% { transform: scale(1); opacity: 0.6; }
+    100% { transform: scale(2.5); opacity: 0; }
+  }
+  .ripple {
+    position: absolute;
+    width: 40px; height: 40px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.35);
+    animation: pulse-ring 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+
+  /* Responsive */
+  @media (max-width: 400px) {
+    .time-btn { font-size: 0.95rem; padding: 13px 10px; gap: 8px; }
+    .time-btn .btn-icon { font-size: 1.2rem; }
+    .header h1 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>⏱ Zeit-Erfassung</h1>
+  <div class="subtitle">time.mediaav.eu</div>
+  <a href="admin.html" class="admin-link">⚙ Admin</a>
+</div>
+
+<div class="container">
+
+  <!-- Name -->
+  <div class="name-section">
+    <label for="nameInput">Name:</label>
+    <input type="text" id="nameInput" placeholder="Vollständiger Name eingeben…" autocomplete="name">
+  </div>
+
+  <!-- Date -->
+  <div class="date-bar" id="dateBar">—</div>
+
+  <!-- Buttons -->
+  <div class="buttons-grid">
+    <button class="time-btn btn-green" id="btn-fahrt" onclick="recordTime('fahrt', this)">
+      <span class="btn-icon">🚗</span>
+      <span class="btn-text">Fahrt Beginn<span class="btn-time" id="t-fahrt">–</span></span>
+    </button>
+    <button class="time-btn btn-red" id="btn-ankunft" onclick="recordTime('ankunft', this)">
+      <span class="btn-icon">📍</span>
+      <span class="btn-text">Ankunft Baustelle<span class="btn-time" id="t-ankunft">–</span></span>
+    </button>
+    <button class="time-btn btn-green" id="btn-arbeit" onclick="recordTime('arbeit', this)">
+      <span class="btn-icon">🧰</span>
+      <span class="btn-text">Arbeitsbeginn<span class="btn-time" id="t-arbeit">–</span></span>
+    </button>
+    <button class="time-btn btn-orange" id="btn-pause-start" onclick="recordTime('pause_start', this)">
+      <span class="btn-icon">☕</span>
+      <span class="btn-text">Pause Beginn<span class="btn-time" id="t-pause_start">–</span></span>
+    </button>
+    <button class="time-btn btn-green2" id="btn-pause-end" onclick="recordTime('pause_end', this)">
+      <span class="btn-icon">▶️</span>
+      <span class="btn-text">Pause Ende<span class="btn-time" id="t-pause_end">–</span></span>
+    </button>
+    <button class="time-btn btn-red" id="btn-ende" onclick="recordTime('ende', this)">
+      <span class="btn-icon">🔚</span>
+      <span class="btn-text">Arbeitsende<span class="btn-time" id="t-ende">–</span></span>
+    </button>
+  </div>
+
+  <!-- Summary -->
+  <div class="summary-box">
+    <h3>Heutige Zeiten</h3>
+    <div class="summary-row"><span class="summary-label">Fahrt:</span><span class="summary-value" id="s-fahrt">—</span></div>
+    <div class="summary-row"><span class="summary-label">Ankunft Baustelle:</span><span class="summary-value" id="s-ankunft">—</span></div>
+    <div class="summary-row"><span class="summary-label">Arbeitsbeginn:</span><span class="summary-value" id="s-arbeit">—</span></div>
+    <div class="summary-row"><span class="summary-label">Pause:</span><span class="summary-value" id="s-pause">— / —</span></div>
+    <div class="summary-row"><span class="summary-label">Arbeitsende:</span><span class="summary-value" id="s-ende">—</span></div>
+    <div class="summary-total">
+      <span>Arbeitszeit (netto):</span>
+      <span class="val" id="s-total">—</span>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button class="submit-btn" onclick="openSubmitModal()">📤 Formular Senden</button>
+</div>
+
+<!-- Submit Modal -->
+<div class="modal-overlay" id="submitModal">
+  <div class="modal">
+    <h2>📤 Formular absenden</h2>
+    <p>Die erfassten Zeiten werden als Excel-Datei heruntergeladen und können dann per E-Mail weitergegeben werden.</p>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Abbrechen</button>
+      <button class="btn-confirm" onclick="submitForm()">Exportieren & Senden</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ────────────────────────────────────────────────────
+const STORAGE_KEY = 'zeiterfassung_entries';
+const SESSION_KEY = 'zeiterfassung_session';
+
+let session = {
+  fahrt: null, ankunft: null, arbeit: null,
+  pause_start: null, pause_end: null, ende: null
+};
+
+// Load today's session if exists
+function loadSession() {
+  const today = getDateStr();
+  const raw = localStorage.getItem(SESSION_KEY);
+  if (raw) {
+    const saved = JSON.parse(raw);
+    if (saved.date === today) {
+      session = saved.times;
+      const nameEl = document.getElementById('nameInput');
+      if (saved.name) nameEl.value = saved.name;
+    }
+  }
+  renderAll();
+}
+
+function saveSession() {
+  localStorage.setItem(SESSION_KEY, JSON.stringify({
+    date: getDateStr(),
+    name: document.getElementById('nameInput').value.trim(),
+    times: session
+  }));
+}
+
+// ── HELPERS ──────────────────────────────────────────────────
+function getDateStr() {
+  return new Date().toLocaleDateString('de-DE', { weekday:'long', year:'numeric', month:'long', day:'numeric' });
+}
+function getDateISO() {
+  return new Date().toISOString().split('T')[0];
+}
+function getNow() {
+  return new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+function getNowFull() {
+  const n = new Date();
+  return {
+    iso: n.toISOString(),
+    display: n.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  };
+}
+
+function minutesBetween(a, b) {
+  if (!a || !b) return null;
+  return Math.round((new Date(b) - new Date(a)) / 60000);
+}
+function formatMinutes(min) {
+  if (min === null || min < 0) return '—';
+  const h = Math.floor(min / 60);
+  const m = min % 60;
+  return h > 0 ? `${h}h ${m.toString().padStart(2,'0')}min` : `${m}min`;
+}
+
+// ── RECORD TIME ──────────────────────────────────────────────
+function recordTime(key, btn) {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) {
+    document.getElementById('nameInput').classList.add('error');
+    showToast('⚠️ Bitte Namen eingeben!', 'error');
+    document.getElementById('nameInput').focus();
+    return;
+  }
+  document.getElementById('nameInput').classList.remove('error');
+
+  if (session[key]) {
+    showToast('Diese Zeit wurde bereits erfasst.', 'error');
+    return;
+  }
+
+  const t = getNowFull();
+  session[key] = t.iso;
+
+  // Ripple
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  btn.appendChild(ripple);
+  setTimeout(() => ripple.remove(), 600);
+
+  saveSession();
+  renderAll();
+  showToast(`✅ ${getLabelFor(key)} erfasst: ${t.display}`, 'success');
+}
+
+function getLabelFor(k) {
+  const map = { fahrt:'Fahrt Beginn', ankunft:'Ankunft Baustelle', arbeit:'Arbeitsbeginn',
+    pause_start:'Pause Beginn', pause_end:'Pause Ende', ende:'Arbeitsende' };
+  return map[k] || k;
+}
+
+// ── RENDER ───────────────────────────────────────────────────
+function renderAll() {
+  document.getElementById('dateBar').textContent = getDateStr();
+
+  const keys = ['fahrt','ankunft','arbeit','pause_start','pause_end','ende'];
+  keys.forEach(k => {
+    const el = document.getElementById('t-' + k);
+    if (el && session[k]) {
+      el.textContent = new Date(session[k]).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'});
+      const btn = el.closest('.time-btn');
+      if (btn) btn.classList.add('recorded');
+    }
+  });
+
+  // Summary
+  const fmt = iso => iso ? new Date(iso).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit'}) : '—';
+  document.getElementById('s-fahrt').textContent = fmt(session.fahrt);
+  document.getElementById('s-ankunft').textContent = fmt(session.ankunft);
+  document.getElementById('s-arbeit').textContent = fmt(session.arbeit);
+  document.getElementById('s-pause').textContent = `${fmt(session.pause_start)} / ${fmt(session.pause_end)}`;
+  document.getElementById('s-ende').textContent = fmt(session.ende);
+
+  // Add 'recorded' class to summary values
+  ['s-fahrt','s-ankunft','s-arbeit','s-ende'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el.textContent !== '—') el.classList.add('recorded');
+  });
+
+  // Calculate net work time
+  const pauseMin = minutesBetween(session.pause_start, session.pause_end);
+  const workMin = minutesBetween(session.arbeit, session.ende);
+  if (workMin !== null) {
+    const net = workMin - (pauseMin || 0);
+    document.getElementById('s-total').textContent = formatMinutes(Math.max(0, net));
+  } else {
+    document.getElementById('s-total').textContent = '—';
+  }
+}
+
+// ── SUBMIT ───────────────────────────────────────────────────
+function openSubmitModal() {
+  const name = document.getElementById('nameInput').value.trim();
+  if (!name) {
+    document.getElementById('nameInput').classList.add('error');
+    showToast('⚠️ Bitte Namen eingeben!', 'error');
+    return;
+  }
+  if (!session.arbeit && !session.fahrt) {
+    showToast('⚠️ Noch keine Zeiten erfasst!', 'error');
+    return;
+  }
+  document.getElementById('submitModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('submitModal').classList.remove('open');
+}
+
+function submitForm() {
+  closeModal();
+  const name = document.getElementById('nameInput').value.trim();
+  const dateISO = getDateISO();
+  const fmt = iso => iso ? new Date(iso).toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit',second:'2-digit'}) : '';
+  const pauseMin = minutesBetween(session.pause_start, session.pause_end);
+  const workMin = minutesBetween(session.arbeit, session.ende);
+  const netMin = workMin !== null ? Math.max(0, workMin - (pauseMin || 0)) : null;
+
+  const entry = {
+    id: Date.now(),
+    date: dateISO,
+    name,
+    fahrt: fmt(session.fahrt),
+    ankunft: fmt(session.ankunft),
+    arbeit: fmt(session.arbeit),
+    pause_start: fmt(session.pause_start),
+    pause_end: fmt(session.pause_end),
+    ende: fmt(session.ende),
+    pause_dauer: pauseMin !== null ? formatMinutes(pauseMin) : '',
+    arbeitszeit_netto: netMin !== null ? formatMinutes(netMin) : '',
+    submitted_at: new Date().toISOString()
+  };
+
+  // Save to admin storage
+  const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  existing.push(entry);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+
+  // Export as XLSX
+  exportXLSX([entry], `Zeiterfassung_${name.replace(/\s/g,'_')}_${dateISO}.xlsx`);
+
+  showToast('✅ Formular gespeichert & exportiert!', 'success');
+}
+
+function exportXLSX(data, filename) {
+  const headers = ['Datum','Name','Fahrt Beginn','Ankunft Baustelle','Arbeitsbeginn','Pause Beginn','Pause Ende','Arbeitsende','Pause Dauer','Arbeitszeit Netto'];
+  const rows = data.map(e => [e.date, e.name, e.fahrt, e.ankunft, e.arbeit, e.pause_start, e.pause_end, e.ende, e.pause_dauer, e.arbeitszeit_netto]);
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = headers.map((h, i) => ({ wch: [10,20,14,18,14,14,12,14,13,17][i] }));
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, 'Zeiterfassung');
+  XLSX.writeFile(wb, filename);
+}
+
+// ── TOAST ────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast ' + type;
+  clearTimeout(toastTimer);
+  setTimeout(() => t.classList.add('show'), 10);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ── INIT ─────────────────────────────────────────────────────
+loadSession();
+setInterval(() => { document.getElementById('dateBar').textContent = getDateStr(); }, 60000);
+</script>
+</body>
+</html>

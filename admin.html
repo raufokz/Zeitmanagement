@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin – Zeit-Erfassung</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --blue-dark: #1a3a6b;
+    --blue-mid: #1e4d8c;
+    --blue-light: #2563c4;
+    --green: #1e8a3c;
+    --red: #c0272d;
+    --orange: #d97706;
+    --gray-bg: #f0f2f5;
+    --gray-border: #d1d5db;
+    --gray-text: #6b7280;
+    --white: #fff;
+    --shadow: 0 4px 16px rgba(0,0,0,0.10);
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Barlow', sans-serif; background: var(--gray-bg); color: #1f2937; min-height: 100vh; }
+
+  .header {
+    background: linear-gradient(135deg, #0f2547 0%, var(--blue-mid) 100%);
+    color: white; padding: 18px 20px 14px; display: flex;
+    align-items: center; justify-content: space-between;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+  }
+  .header-left h1 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.6rem; font-weight: 800; letter-spacing: 1.5px; }
+  .header-left .sub { font-size: 0.72rem; opacity: 0.6; margin-top: 2px; letter-spacing: 0.8px; }
+  .back-btn {
+    background: rgba(255,255,255,0.15); color: white; text-decoration: none;
+    font-size: 0.8rem; font-weight: 600; padding: 8px 12px; border-radius: 7px;
+    border: 1px solid rgba(255,255,255,0.25); transition: background 0.2s;
+  }
+  .back-btn:hover { background: rgba(255,255,255,0.25); }
+
+  /* ADMIN LOGIN */
+  .login-wrap {
+    display: flex; align-items: center; justify-content: center;
+    min-height: calc(100vh - 70px); padding: 20px;
+  }
+  .login-box {
+    background: white; border-radius: 14px; padding: 32px;
+    max-width: 360px; width: 100%; box-shadow: 0 10px 40px rgba(0,0,0,0.15);
+    text-align: center;
+  }
+  .login-box h2 { font-family: 'Barlow Condensed', sans-serif; font-size: 1.4rem; font-weight: 800; color: var(--blue-dark); margin-bottom: 8px; }
+  .login-box p { font-size: 0.85rem; color: var(--gray-text); margin-bottom: 20px; }
+  .login-box input {
+    width: 100%; border: 2px solid var(--gray-border); border-radius: 8px;
+    padding: 11px 14px; font-size: 0.95rem; font-family: 'Barlow', sans-serif;
+    outline: none; transition: border-color 0.2s; margin-bottom: 12px;
+  }
+  .login-box input:focus { border-color: var(--blue-light); }
+  .login-btn {
+    width: 100%; padding: 12px; background: linear-gradient(135deg, var(--blue-mid), var(--blue-light));
+    color: white; border: none; border-radius: 8px;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 1.05rem; font-weight: 700;
+    letter-spacing: 1px; cursor: pointer; transition: filter 0.2s;
+  }
+  .login-btn:hover { filter: brightness(1.08); }
+  .login-error { color: var(--red); font-size: 0.82rem; margin-top: 8px; }
+
+  /* MAIN ADMIN */
+  .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 20px 16px 50px; }
+
+  .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-bottom: 20px; }
+  .stat-card {
+    background: white; border-radius: var(--radius); padding: 16px;
+    box-shadow: var(--shadow); border-top: 3px solid var(--blue-light); text-align: center;
+  }
+  .stat-card .num { font-family: 'Barlow Condensed', sans-serif; font-size: 2rem; font-weight: 800; color: var(--blue-dark); }
+  .stat-card .lbl { font-size: 0.75rem; color: var(--gray-text); font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; margin-top: 2px; }
+
+  .filter-bar {
+    background: white; border-radius: var(--radius); padding: 14px 16px;
+    box-shadow: var(--shadow); margin-bottom: 16px; display: flex; flex-wrap: wrap; gap: 10px; 
+  }
+  .filter-group { display: flex; flex-direction: column; gap: 4px; }
+  .filter-group label { font-size: 0.72rem; font-weight: 700; color: var(--gray-text); letter-spacing: 0.5px; text-transform: uppercase; }
+  .filter-group select, .filter-group input {
+    border: 2px solid var(--gray-border); border-radius: 7px;
+    padding: 8px 10px; font-size: 0.88rem; font-family: 'Barlow', sans-serif;
+    outline: none; transition: border-color 0.2s; min-width: 140px;
+  }
+  .filter-group select:focus, .filter-group input:focus { border-color: var(--blue-light); }
+  .filter-actions { display: flex; gap: 8px; margin-left: auto; align-items: flex-end; }
+  .filter-btn {
+    padding: 9px 14px; border: none; border-radius: 7px;
+    font-family: 'Barlow Condensed', sans-serif; font-size: 0.9rem;
+    font-weight: 700; cursor: pointer; letter-spacing: 0.5px; transition: filter 0.2s;
+  }
+  .filter-btn.primary { background: var(--blue-mid); color: white; }
+  .filter-btn.secondary { background: #f3f4f6; color: #374151; }
+  .filter-btn.success { background: var(--green); color: white; }
+  .filter-btn:hover { filter: brightness(1.08); }
+
+  .table-wrap { background: white; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .table-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px 16px; border-bottom: 1px solid #e5e7eb;
+  }
+  .table-header h3 { font-family: 'Barlow Condensed', sans-serif; font-size: 1rem; font-weight: 700; letter-spacing: 1px; color: var(--blue-dark); text-transform: uppercase; }
+  .table-header span { font-size: 0.8rem; color: var(--gray-text); }
+
+  .data-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  .data-table th {
+    background: #f8fafc; color: var(--blue-dark); font-weight: 700;
+    font-size: 0.75rem; letter-spacing: 0.7px; text-transform: uppercase;
+    padding: 10px 12px; text-align: left; border-bottom: 2px solid #e5e7eb;
+    white-space: nowrap;
+  }
+  .data-table td { padding: 10px 12px; border-bottom: 1px solid #f3f4f6; vertical-align: middle; }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: #f8fafc; }
+  .badge {
+    display: inline-block; padding: 3px 8px; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 700; letter-spacing: 0.3px;
+  }
+  .badge-green { background: #dcfce7; color: #166534; }
+  .badge-orange { background: #fef3c7; color: #92400e; }
+  .badge-blue { background: #dbeafe; color: #1e40af; }
+  .time-val { font-family: 'Barlow Condensed', sans-serif; font-size: 0.95rem; font-weight: 600; }
+  .delete-btn {
+    background: none; border: 1px solid #fecaca; color: var(--red);
+    border-radius: 5px; padding: 4px 8px; font-size: 0.75rem; cursor: pointer;
+    transition: background 0.2s;
+  }
+  .delete-btn:hover { background: #fef2f2; }
+
+  .empty-state {
+    text-align: center; padding: 50px 20px; color: var(--gray-text);
+  }
+  .empty-state .icon { font-size: 3rem; margin-bottom: 12px; }
+  .empty-state p { font-size: 0.9rem; }
+
+  .export-section {
+    background: white; border-radius: var(--radius); padding: 16px;
+    box-shadow: var(--shadow); margin-top: 16px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center;
+  }
+  .export-section h4 { font-family: 'Barlow Condensed', sans-serif; font-size: 0.9rem; font-weight: 700; color: var(--blue-dark); letter-spacing: 1px; text-transform: uppercase; margin-right: 4px; }
+
+  /* Toast */
+  .toast {
+    position: fixed; bottom: 24px; left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: #1f2937; color: white; padding: 12px 20px;
+    border-radius: 30px; font-size: 0.88rem; font-weight: 600;
+    white-space: nowrap; transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+    z-index: 9999; box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast.success { background: #065f46; }
+  .toast.error { background: #7f1d1d; }
+
+  @media (max-width: 768px) {
+    .data-table th:nth-child(n+5), .data-table td:nth-child(n+5) { display: none; }
+    .filter-bar { flex-direction: column; }
+    .filter-actions { margin-left: 0; width: 100%; }
+    .filter-btn { flex: 1; }
+    .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <h1>⚙ Admin-Übersicht</h1>
+    <div class="sub">Zeit-Erfassung · time.mediaav.eu</div>
+  </div>
+  <a href="index.html" class="back-btn">← Zurück</a>
+</div>
+
+<!-- LOGIN -->
+<div class="login-wrap" id="loginWrap">
+  <div class="login-box">
+    <h2>🔒 Admin-Zugang</h2>
+    <p>Bitte Passwort eingeben, um den Admin-Bereich aufzurufen.</p>
+    <input type="password" id="pwInput" placeholder="Passwort…" onkeydown="if(event.key==='Enter')login()">
+    <button class="login-btn" onclick="login()">Anmelden</button>
+    <div class="login-error" id="loginError"></div>
+    <p style="margin-top:14px;font-size:0.75rem;color:#9ca3af;">Standard-Passwort: <strong>admin123</strong><br>(In admin.html änderbar)</p>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div class="admin-wrap" id="adminPanel" style="display:none;">
+
+  <!-- Stats -->
+  <div class="stats-grid" id="statsGrid"></div>
+
+  <!-- Filter Bar -->
+  <div class="filter-bar">
+    <div class="filter-group">
+      <label>Mitarbeiter</label>
+      <select id="filterName">
+        <option value="">Alle Mitarbeiter</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Datum von</label>
+      <input type="date" id="filterFrom">
+    </div>
+    <div class="filter-group">
+      <label>Datum bis</label>
+      <input type="date" id="filterTo">
+    </div>
+    <div class="filter-group">
+      <label>Monat</label>
+      <input type="month" id="filterMonth">
+    </div>
+    <div class="filter-actions">
+      <button class="filter-btn secondary" onclick="resetFilter()">↺ Reset</button>
+      <button class="filter-btn primary" onclick="applyFilter()">🔍 Filter</button>
+      <button class="filter-btn success" onclick="exportFiltered()">📥 Export</button>
+    </div>
+  </div>
+
+  <!-- Table -->
+  <div class="table-wrap">
+    <div class="table-header">
+      <h3>Einträge</h3>
+      <span id="entryCount">0 Einträge</span>
+    </div>
+    <div style="overflow-x:auto;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Datum</th>
+            <th>Mitarbeiter</th>
+            <th>Fahrt Beginn</th>
+            <th>Ankunft</th>
+            <th>Arbeitsbeginn</th>
+            <th>Pause</th>
+            <th>Arbeitsende</th>
+            <th>Pause Dauer</th>
+            <th>Arbeitszeit</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="tableBody"></tbody>
+      </table>
+    </div>
+    <div class="empty-state" id="emptyState" style="display:none;">
+      <div class="icon">📋</div>
+      <p>Keine Einträge gefunden.</p>
+    </div>
+  </div>
+
+  <!-- Monthly Export -->
+  <div class="export-section">
+    <h4>📊 Monats-Export:</h4>
+    <div class="filter-group" style="flex-direction:row;align-items:center;gap:8px;">
+      <select id="exportName" style="min-width:160px;">
+        <option value="">Alle Mitarbeiter</option>
+      </select>
+      <input type="month" id="exportMonth" style="min-width:140px;">
+    </div>
+    <div style="margin-left:auto;">
+      <button class="filter-btn success" onclick="exportMonthly()">📥 Monat exportieren</button>
+
+      <button class="filter-btn" style="background:#fef2f2;color:#991b1b;border:1px solid #fecaca;" onclick="clearAllData()">🗑 Alle Daten löschen</button>
+    </div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'zeiterfassung_entries';
+const ADMIN_PW = 'admin123'; // ← Change this password!
+
+let allEntries = [];
+let filtered = [];
+
+// ── AUTH ─────────────────────────────────────────────────────
+function login() {
+  const pw = document.getElementById('pwInput').value;
+  if (pw === ADMIN_PW) {
+    sessionStorage.setItem('admin_auth', '1');
+    document.getElementById('loginWrap').style.display = 'none';
+    document.getElementById('adminPanel').style.display = 'block';
+    loadData();
+  } else {
+    document.getElementById('loginError').textContent = '❌ Falsches Passwort!';
+  }
+}
+
+// Auto-login if already authenticated this session
+if (sessionStorage.getItem('admin_auth') === '1') {
+  document.getElementById('loginWrap').style.display = 'none';
+  document.getElementById('adminPanel').style.display = 'block';
+  // loadData called after DOM ready
+}
+
+// ── DATA ─────────────────────────────────────────────────────
+function loadData() {
+  allEntries = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+  allEntries.sort((a, b) => new Date(b.date) - new Date(a.date));
+  populateFilters();
+  applyFilter();
+  renderStats();
+}
+
+function populateFilters() {
+  const names = [...new Set(allEntries.map(e => e.name))].sort();
+  ['filterName','exportName'].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">Alle Mitarbeiter</option>';
+    names.forEach(n => {
+      const opt = document.createElement('option');
+      opt.value = n; opt.textContent = n;
+      sel.appendChild(opt);
+    });
+    sel.value = cur;
+  });
+}
+
+function renderStats() {
+  const totalEntries = allEntries.length;
+  const names = new Set(allEntries.map(e => e.name));
+  const today = new Date().toISOString().split('T')[0];
+  const todayCount = allEntries.filter(e => e.date === today).length;
+  const thisMonth = new Date().toISOString().substring(0, 7);
+  const monthCount = allEntries.filter(e => e.date.startsWith(thisMonth)).length;
+
+  document.getElementById('statsGrid').innerHTML = `
+    <div class="stat-card"><div class="num">${totalEntries}</div><div class="lbl">Gesamt Einträge</div></div>
+    <div class="stat-card"><div class="num">${names.size}</div><div class="lbl">Mitarbeiter</div></div>
+    <div class="stat-card"><div class="num">${todayCount}</div><div class="lbl">Heute</div></div>
+    <div class="stat-card"><div class="num">${monthCount}</div><div class="lbl">Diesen Monat</div></div>
+  `;
+}
+
+function applyFilter() {
+  const name = document.getElementById('filterName').value;
+  const from = document.getElementById('filterFrom').value;
+  const to = document.getElementById('filterTo').value;
+  const month = document.getElementById('filterMonth').value;
+
+  filtered = allEntries.filter(e => {
+    if (name && e.name !== name) return false;
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    if (month && !e.date.startsWith(month)) return false;
+    return true;
+  });
+  renderTable(filtered);
+}
+
+function resetFilter() {
+  ['filterName'].forEach(id => document.getElementById(id).value = '');
+  ['filterFrom','filterTo','filterMonth'].forEach(id => document.getElementById(id).value = '');
+  filtered = [...allEntries];
+  renderTable(filtered);
+}
+
+function renderTable(data) {
+  const tbody = document.getElementById('tableBody');
+  const empty = document.getElementById('emptyState');
+  document.getElementById('entryCount').textContent = `${data.length} Einträge`;
+
+  if (data.length === 0) {
+    tbody.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  tbody.innerHTML = data.map(e => {
+    const dateFormatted = e.date ? new Date(e.date + 'T00:00:00').toLocaleDateString('de-DE', {day:'2-digit',month:'2-digit',year:'numeric'}) : '—';
+    return `<tr>
+      <td><span class="badge badge-blue">${dateFormatted}</span></td>
+      <td><strong>${e.name}</strong></td>
+      <td class="time-val">${e.fahrt || '—'}</td>
+      <td class="time-val">${e.ankunft || '—'}</td>
+      <td class="time-val">${e.arbeit || '—'}</td>
+      <td class="time-val">${e.pause_start || '—'} / ${e.pause_end || '—'}</td>
+      <td class="time-val">${e.ende || '—'}</td>
+      <td><span class="badge badge-orange">${e.pause_dauer || '—'}</span></td>
+      <td><span class="badge badge-green">${e.arbeitszeit_netto || '—'}</span></td>
+      <td><button class="delete-btn" onclick="deleteEntry(${e.id})">✕</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function deleteEntry(id) {
+  if (!confirm('Eintrag wirklich löschen?')) return;
+  allEntries = allEntries.filter(e => e.id !== id);
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(allEntries));
+  populateFilters();
+  applyFilter();
+  renderStats();
+  showToast('Eintrag gelöscht.', '');
+}
+
+function clearAllData() {
+  if (!confirm('Wirklich ALLE Daten löschen? Dies kann nicht rückgängig gemacht werden!')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  allEntries = []; filtered = [];
+  populateFilters(); renderTable([]); renderStats();
+  showToast('Alle Daten gelöscht.', '');
+}
+
+// ── EXPORT ───────────────────────────────────────────────────
+function buildXLSX(data, title) {
+  const headers = ['Datum','Mitarbeiter','Fahrt Beginn','Ankunft Baustelle','Arbeitsbeginn','Pause Beginn','Pause Ende','Arbeitsende','Pause Dauer','Arbeitszeit Netto'];
+  const rows = data.map(e => {
+    const d = e.date ? new Date(e.date+'T00:00:00').toLocaleDateString('de-DE') : '';
+    return [d, e.name, e.fahrt, e.ankunft, e.arbeit, e.pause_start, e.pause_end, e.ende, e.pause_dauer, e.arbeitszeit_netto];
+  });
+  const ws = XLSX.utils.aoa_to_sheet([headers, ...rows]);
+  ws['!cols'] = [10,20,14,18,14,14,12,14,13,17].map(w => ({wch:w}));
+
+  // Style header row
+  const hdrStyle = { font: {bold:true}, fill: {fgColor:{rgb:"1E4D8C"}}, alignment: {horizontal:"center"} };
+  headers.forEach((_, i) => {
+    const cell = XLSX.utils.encode_cell({r:0, c:i});
+    if (ws[cell]) ws[cell].s = hdrStyle;
+  });
+
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, title.substring(0,31));
+  return wb;
+}
+
+function exportFiltered() {
+  if (filtered.length === 0) { showToast('Keine Daten zum Exportieren.', 'error'); return; }
+  const name = document.getElementById('filterName').value || 'Alle';
+  const wb = buildXLSX(filtered, 'Zeiterfassung');
+  XLSX.writeFile(wb, `Zeiterfassung_${name}_Export.xlsx`);
+  showToast(`✅ ${filtered.length} Einträge exportiert!`, 'success');
+}
+
+function exportMonthly() {
+  const name = document.getElementById('exportName').value;
+  const month = document.getElementById('exportMonth').value;
+  if (!month) { showToast('Bitte Monat wählen!', 'error'); return; }
+  let data = allEntries.filter(e => e.date.startsWith(month));
+  if (name) data = data.filter(e => e.name === name);
+  if (data.length === 0) { showToast('Keine Daten für diesen Zeitraum.', 'error'); return; }
+  const label = name || 'Alle';
+  const wb = buildXLSX(data, `${month}`);
+  XLSX.writeFile(wb, `Zeiterfassung_${label.replace(/\s/g,'_')}_${month}.xlsx`);
+  showToast(`✅ Monatsexport: ${data.length} Einträge!`, 'success');
+}
+
+// ── TOAST ─────────────────────────────────────────────────────
+let toastTimer;
+function showToast(msg, type='') {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.className = 'toast ' + type;
+  clearTimeout(toastTimer);
+  setTimeout(() => t.classList.add('show'), 10);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// Init if already logged in
+if (sessionStorage.getItem('admin_auth') === '1') loadData();
+</script>
+</body>
+</html>
